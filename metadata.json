@@ -1,0 +1,7 @@
+{
+  "name": "Lumina Luxe E-Commerce",
+  "description": "A premium, AI-enhanced e-commerce platform featuring smart shopping assistance, product image generation, and a sleek modern dashboard.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
