@@ -1,71 +1,142 @@
 
-import { Product, Category } from './types';
+import { Stream, User, Category, Gift } from './types';
 
-export const CATEGORIES: Category[] = ['Electronics', 'Apparel', 'Home', 'Beauty', 'Wellness'];
+export const CATEGORIES: Category[] = ['Gaming', 'Music', 'Talk Shows', 'Education', 'Entertainment'];
 
-export const INITIAL_PRODUCTS: Product[] = [
+export const SAMPLE_USERS: User[] = [
   {
-    id: '1',
-    name: 'Aura Wireless Headphones',
-    description: 'Noise-canceling over-ear headphones with superior bass and crystal clear highs.',
-    price: 299.99,
-    category: 'Electronics',
-    image: 'https://picsum.photos/seed/headphones/600/600',
-    rating: 4.8,
-    featured: true,
-    reviews: [
-      { id: 'r1', user: 'Alice Smith', rating: 5, comment: 'Best headphones I have ever owned!', date: '2023-10-12' }
-    ]
+    id: 'u1',
+    name: 'GamerPro',
+    email: 'gamer@example.com',
+    avatar: 'https://picsum.photos/seed/gamer/100/100',
+    bio: 'Professional gamer streaming daily!',
+    followers: 12500,
+    following: 200,
+    streams: [],
+    isOnline: true,
+    isAdmin: false
   },
   {
-    id: '2',
-    name: 'Nordic Minimalist Watch',
-    description: 'A timeless timepiece featuring a brushed stainless steel case and genuine leather strap.',
-    price: 185.00,
-    category: 'Apparel',
-    image: 'https://picsum.photos/seed/watch/600/600',
-    rating: 4.5,
-    featured: true,
-    reviews: []
+    id: 'u2',
+    name: 'MusicMaestro',
+    email: 'music@example.com',
+    avatar: 'https://picsum.photos/seed/music/100/100',
+    bio: 'Live music sessions every evening',
+    followers: 8900,
+    following: 150,
+    streams: [],
+    isOnline: false,
+    isAdmin: false
   },
   {
-    id: '3',
-    name: 'Smart Ember Coffee Mug',
-    description: 'Keep your drink at the perfect temperature for hours with this app-controlled smart mug.',
-    price: 129.50,
-    category: 'Home',
-    image: 'https://picsum.photos/seed/mug/600/600',
-    rating: 4.2,
-    reviews: []
+    id: 'u3',
+    name: 'TalkShowHost',
+    email: 'talk@example.com',
+    avatar: 'https://picsum.photos/seed/talk/100/100',
+    bio: 'Engaging conversations with interesting people',
+    followers: 15600,
+    following: 300,
+    streams: [],
+    isOnline: true,
+    isAdmin: false
+  }
+];
+
+export const INITIAL_STREAMS: Stream[] = [
+  {
+    id: 's1',
+    title: 'Epic Gaming Session - Level Up!',
+    description: 'Join me for an intense gaming session with the latest releases.',
+    streamer: SAMPLE_USERS[0],
+    category: 'Gaming',
+    thumbnail: 'https://picsum.photos/seed/game1/600/400',
+    isLive: true,
+    viewers: 2340,
+    startedAt: new Date().toISOString(),
+    tags: ['gaming', 'action', 'live'],
+    chatMessages: []
   },
   {
-    id: '4',
-    name: 'Zen Silk Face Cream',
-    description: 'Hydrating face cream with organic botanicals for a glowing, youthful complexion.',
-    price: 75.00,
-    category: 'Beauty',
-    image: 'https://picsum.photos/seed/cream/600/600',
-    rating: 4.9,
-    reviews: []
+    id: 's2',
+    title: 'Acoustic Guitar Live',
+    description: 'Relaxing acoustic guitar performance with original compositions.',
+    streamer: SAMPLE_USERS[1],
+    category: 'Music',
+    thumbnail: 'https://picsum.photos/seed/music1/600/400',
+    isLive: false,
+    viewers: 890,
+    startedAt: new Date(Date.now() - 3600000).toISOString(),
+    tags: ['music', 'acoustic', 'guitar'],
+    chatMessages: []
   },
   {
-    id: '5',
-    name: 'UltraLite Running Shoes',
-    description: 'Engineered for speed and comfort, these shoes provide maximum cushioning and support.',
-    price: 140.00,
-    category: 'Apparel',
-    image: 'https://picsum.photos/seed/shoes/600/600',
-    rating: 4.7,
-    reviews: []
+    id: 's3',
+    title: 'Tech Talk: Future of AI',
+    description: 'Discussing the latest developments in artificial intelligence.',
+    streamer: SAMPLE_USERS[2],
+    category: 'Talk Shows',
+    thumbnail: 'https://picsum.photos/seed/talk1/600/400',
+    isLive: true,
+    viewers: 5670,
+    startedAt: new Date().toISOString(),
+    tags: ['tech', 'ai', 'discussion'],
+    chatMessages: []
   },
   {
-    id: '6',
-    name: 'Portable Solar Power Bank',
-    description: 'Charge your devices anywhere with this rugged, waterproof solar power bank.',
-    price: 89.00,
-    category: 'Electronics',
-    image: 'https://picsum.photos/seed/powerbank/600/600',
-    rating: 4.4,
-    reviews: []
+    id: 's4',
+    title: 'Cooking Masterclass',
+    description: 'Learn to cook gourmet meals from scratch.',
+    streamer: SAMPLE_USERS[0],
+    category: 'Education',
+    thumbnail: 'https://picsum.photos/seed/cook/600/400',
+    isLive: false,
+    viewers: 1200,
+    startedAt: new Date(Date.now() - 7200000).toISOString(),
+    tags: ['cooking', 'education', 'tutorial'],
+    chatMessages: []
+  },
+  {
+    id: 's5',
+    title: 'Comedy Night Special',
+    description: 'Stand-up comedy and funny stories to brighten your day.',
+    streamer: SAMPLE_USERS[2],
+    category: 'Entertainment',
+    thumbnail: 'https://picsum.photos/seed/comedy/600/400',
+    isLive: true,
+    viewers: 8900,
+    startedAt: new Date().toISOString(),
+    tags: ['comedy', 'fun', 'entertainment'],
+    chatMessages: []
+  }
+];
+
+export const VIRTUAL_GIFTS: Gift[] = [
+  {
+    id: 'g1',
+    name: 'Heart',
+    icon: '❤️',
+    value: 5,
+    animation: 'bounce'
+  },
+  {
+    id: 'g2',
+    name: 'Rose',
+    icon: '🌹',
+    value: 10,
+    animation: 'spin'
+  },
+  {
+    id: 'g3',
+    name: 'Diamond',
+    icon: '💎',
+    value: 50,
+    animation: 'shine'
+  },
+  {
+    id: 'g4',
+    name: 'Rocket',
+    icon: '🚀',
+    value: 100,
+    animation: 'fly'
   }
 ];

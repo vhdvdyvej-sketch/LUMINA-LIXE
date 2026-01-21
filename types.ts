@@ -39,4 +39,4 @@ export interface Order {
   status: 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
 }
 
-export type Category = 'Electronics' | 'Apparel' | 'Home' | 'Beauty' | 'Wellness';
+export type Category = 'Gaming' | 'Music' | 'Talk Shows' | 'Education' | 'Entertainment';
