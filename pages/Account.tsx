@@ -3,11 +3,38 @@ import React, { useState } from 'react';
 import { User as UserIcon, LogOut, Package, Settings, LogIn, Mail, Lock, ShieldCheck } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
+import { supabase } from '../services/supabase';
+
 const Account: React.FC<{ onNavigate: (page: string) => void }> = ({ onNavigate }) => {
-  const { user, login, logout } = useStore();
+  const { user, login, logout, loading, error } = useStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
+  const [register, setRegister] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!supabase || submitting) return;
+    setPassword('');
+    setNotice('');
+    if (!register) return login(email, password);
+    setSubmitting(true);
+    try {
+      const { error } = await supabase.auth.signUp({ email: email.trim(), password });
+      if (error) throw error;
+      setRegister(false);
+      setNotice('Check your inbox for a confirmation link, then sign in.');
+    } catch {
+      setNotice('Unable to sign up. Check your details or try again later.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (!supabase) return <p role="alert" className="p-12 text-center">Sign-in is unavailable until Supabase is configured.</p>;
+  if (loading) return <p role="status" className="p-12 text-center">Checking your session…</p>;
   if (!user) {
     return (
       <div className="max-w-md mx-auto px-4 py-20">
@@ -16,29 +43,29 @@ const Account: React.FC<{ onNavigate: (page: string) => void }> = ({ onNavigate 
             <div className="w-16 h-16 bg-indigo-600 text-white rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
               <ShieldCheck className="h-8 w-8" />
             </div>
-            <h1 className="text-2xl font-bold text-gray-900">Welcome Back</h1>
-            <p className="text-gray-500 text-sm mt-1">Sign in to your Lumina Luxe account</p>
+            <h1 className="text-2xl font-bold text-gray-900">{register ? 'Create Account' : 'Welcome Back'}</h1>
+            <p className="text-gray-500 text-sm mt-1">{register ? 'Use at least 12 characters for your password.' : 'Sign in to your Lumina Luxe account'}</p>
           </div>
-          <div className="space-y-4">
+          <form className="space-y-4" onSubmit={submit}>
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Email Address</label>
+              <label htmlFor="email" className="block text-sm font-semibold text-gray-700 mb-1">Email Address</label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <input 
-                  type="email" 
+                  type="email" id="email" autoComplete="email" required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@lumina.com"
+                  placeholder="you@example.com"
                   className="w-full pl-10 pr-4 py-3 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                 />
               </div>
             </div>
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Password</label>
+              <label htmlFor="password" className="block text-sm font-semibold text-gray-700 mb-1">Password</label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <input 
-                  type="password" 
+                  type="password" id="password" autoComplete={register ? 'new-password' : 'current-password'} minLength={register ? 12 : undefined} required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
@@ -47,13 +74,18 @@ const Account: React.FC<{ onNavigate: (page: string) => void }> = ({ onNavigate 
               </div>
             </div>
             <button 
-              onClick={() => login(email)}
+              type="submit" disabled={submitting}
               className="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold hover:bg-indigo-700 transition-all flex items-center justify-center shadow-lg"
             >
-              Sign In <LogIn className="ml-2 h-4 w-4" />
+              {submitting ? 'Creating account…' : register ? 'Create Account' : 'Sign In'} <LogIn className="ml-2 h-4 w-4" />
             </button>
-            <p className="text-center text-xs text-gray-400 mt-4 italic">Tip: Use "admin@lumina.com" to see dashboard.</p>
-          </div>
+            <button type="button" disabled={submitting} className="w-full font-semibold text-indigo-700"
+              onClick={() => { setRegister(!register); setNotice(''); setPassword(''); }}>
+              {register ? 'Already registered? Sign in' : 'Create an account'}
+            </button>
+            {notice && <p role="status">{notice}</p>}
+            {!register && !notice && error && <p role="alert" className="text-red-700">{error}</p>}
+          </form>
         </div>
       </div>
     );
@@ -87,6 +119,7 @@ const Account: React.FC<{ onNavigate: (page: string) => void }> = ({ onNavigate 
             <button className="flex items-center w-full px-4 py-3 text-sm font-semibold text-gray-600 hover:bg-gray-50 rounded-xl transition-colors">
               <Settings className="h-5 w-5 mr-3" /> Account Settings
             </button>
+            {error && <p role="alert" className="text-red-700">{error}</p>}
             <button onClick={logout} className="flex items-center w-full px-4 py-3 text-sm font-semibold text-red-600 hover:bg-red-50 rounded-xl transition-colors mt-2">
               <LogOut className="h-5 w-5 mr-3" /> Sign Out
             </button>

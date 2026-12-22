@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { StoreProvider } from './context/StoreContext';
+import { StoreProvider, useStore } from './context/StoreContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
@@ -10,9 +10,10 @@ import ProductListing from './pages/ProductListing';
 import ProductDetail from './pages/ProductDetail';
 import Checkout from './pages/Checkout';
 import Account from './pages/Account';
-import AdminDashboard from './pages/AdminDashboard';
+const AdminDashboard = React.lazy(() => import('./pages/AdminDashboard'));
 
-const App: React.FC = () => {
+const Storefront: React.FC = () => {
+  const { user, loading } = useStore();
   const [currentPage, setCurrentPage] = useState('home');
   const [pageData, setPageData] = useState<any>(null);
 
@@ -31,18 +32,20 @@ const App: React.FC = () => {
       case 'detail':
         return <ProductDetail productId={pageData?.id} onNavigate={navigate} />;
       case 'checkout':
-        return <Checkout onNavigate={navigate} />;
+        return user ? <Checkout key={user.id} onNavigate={navigate} /> : <Account onNavigate={navigate} />;
       case 'account':
         return <Account onNavigate={navigate} />;
       case 'admin':
-        return <AdminDashboard />;
+        if (loading || !user?.isAdmin) return <Account onNavigate={navigate} />;
+        return <React.Suspense fallback={<p>Loading dashboard…</p>}>
+          <AdminDashboard key={user.id} />
+        </React.Suspense>;
       default:
         return <Home onNavigate={navigate} />;
     }
   };
 
   return (
-    <StoreProvider>
       <div className="min-h-screen flex flex-col">
         <Navbar onNavigate={navigate} />
         
@@ -52,10 +55,10 @@ const App: React.FC = () => {
         
         <Footer />
         <CartDrawer onCheckout={() => navigate('checkout')} />
-        <AIAssistant />
+        {user && <AIAssistant key={user.id} />}
       </div>
-    </StoreProvider>
   );
 };
 
+const App = () => <StoreProvider><Storefront /></StoreProvider>;
 export default App;
