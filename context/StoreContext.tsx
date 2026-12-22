@@ -1,18 +1,23 @@
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Product, CartItem, User, Order } from '../types';
 import { INITIAL_PRODUCTS } from '../constants';
 
+import { supabase } from '../services/supabase';
+import { useAuth } from './useAuth';
+
 interface StoreContextType {
   products: Product[];
-  setProducts: React.Dispatch<React.SetStateAction<Product[]>>;
+  saveProduct: (product: Product) => Promise<void>;
   cart: CartItem[];
   addToCart: (product: Product) => void;
   removeFromCart: (id: string) => void;
   updateCartQuantity: (id: string, qty: number) => void;
   clearCart: () => void;
   user: User | null;
-  login: (email: string) => void;
+  loading: boolean;
+  error: string;
+  login: (email: string, password: string) => Promise<void>;
   logout: () => void;
   placeOrder: () => void;
   showCart: boolean;
@@ -24,7 +29,7 @@ const StoreContext = createContext<StoreContextType | undefined>(undefined);
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [user, setUser] = useState<User | null>(null);
+  const { user, setUser, login, logout, loading, error } = useAuth();
   const [showCart, setShowCart] = useState(false);
 
   const addToCart = (product: Product) => {
@@ -49,17 +54,24 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const clearCart = () => setCart([]);
 
-  const login = (email: string) => {
-    setUser({
-      id: 'u1',
-      name: email.split('@')[0],
-      email: email,
-      orders: [],
-      isAdmin: email.includes('admin')
-    });
-  };
+  useEffect(() => {
+    let active = true;
+    supabase?.from('store_products').select('id,name,description,image,price,category')
+      .then(({ data }) => {
+        if (active && data) setProducts(prev => prev.map(p => ({
+          ...p, ...data.find(row => row.id === p.id)
+        })));
+      });
+    return () => { active = false; };
+  }, []);
 
-  const logout = () => setUser(null);
+  async function saveProduct({ id, name, description, image, price, category }: Product) {
+    if (!supabase || !user?.isAdmin) throw new Error('Admin access required');
+    const { data, error } = await supabase.from('store_products')
+      .upsert({ id, name, description, image, price, category }).select().single();
+    if (error || !data) throw new Error('Save denied');
+    setProducts(prev => prev.map(p => p.id === id ? { ...p, ...data } : p));
+  }
 
   const placeOrder = () => {
     if (!user || cart.length === 0) return;
@@ -77,7 +89,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   return (
     <StoreContext.Provider value={{
-      products, setProducts, cart, addToCart, removeFromCart, updateCartQuantity, clearCart,
+      products, saveProduct, loading, error, cart, addToCart, removeFromCart, updateCartQuantity, clearCart,
       user, login, logout, placeOrder, showCart, setShowCart
     }}>
       {children}

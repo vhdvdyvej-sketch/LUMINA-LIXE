@@ -17,7 +17,7 @@ const data = [
 ];
 
 const AdminDashboard: React.FC = () => {
-  const { products, setProducts } = useStore();
+  const { products, saveProduct } = useStore();
   const [tab, setTab] = useState<'overview' | 'products' | 'orders'>('overview');
   const [isEditing, setIsEditing] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<any>(null);
@@ -29,9 +29,17 @@ const AdminDashboard: React.FC = () => {
     setEditForm({ ...product });
   };
 
-  const handleSave = () => {
-    setProducts(prev => prev.map(p => p.id === editForm.id ? editForm : p));
-    setIsEditing(null);
+  const [saving, setSaving] = useState(false);
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await saveProduct(editForm);
+      setIsEditing(null);
+    } catch {
+      alert('Save failed. Check your admin access and product details.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleAiDescribe = async () => {
@@ -51,20 +59,18 @@ const AdminDashboard: React.FC = () => {
     if (!aiPrompt) return;
     setIsAiLoading(true);
     try {
-      // Mocked local base64 for demo purposes as we need a real image usually
-      // In a real app we'd fetch the current image and convert it
       const response = await fetch(editForm.image);
+      if (!response.ok) throw new Error('Image unavailable');
       const blob = await response.blob();
-      const reader = new FileReader();
-      reader.readAsDataURL(blob);
-      reader.onloadend = async () => {
-        const base64data = reader.result as string;
-        const newImage = await editProductImage(base64data, aiPrompt);
-        if (newImage) {
-          setEditForm(prev => ({ ...prev, image: newImage }));
-          setAiPrompt('');
-        }
-      };
+      const image = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+      const newImage = await editProductImage(image, aiPrompt);
+      setEditForm(prev => ({ ...prev, image: newImage }));
+      setAiPrompt('');
     } catch (e) {
       alert("AI Image Editing failed.");
     } finally {
@@ -239,7 +245,7 @@ const AdminDashboard: React.FC = () => {
                   </div>
                   <div className="mt-8 flex justify-end space-x-4">
                     <button onClick={() => setIsEditing(null)} className="px-6 py-3 text-gray-500 font-bold">Discard</button>
-                    <button onClick={handleSave} className="bg-indigo-600 text-white px-10 py-3 rounded-2xl font-bold flex items-center shadow-lg hover:bg-indigo-700">
+                    <button disabled={saving || isAiLoading} onClick={handleSave} className="bg-indigo-600 text-white px-10 py-3 rounded-2xl font-bold flex items-center shadow-lg hover:bg-indigo-700">
                       <Save className="h-5 w-5 mr-2" /> Save Changes
                     </button>
                   </div>

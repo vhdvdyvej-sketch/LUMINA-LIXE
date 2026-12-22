@@ -1,0 +1,40 @@
+import { PGlite } from '@electric-sql/pglite';
+import { readFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+
+const db = new PGlite();
+const admin = '00000000-0000-4000-8000-000000000001';
+const customer = '00000000-0000-4000-8000-000000000002';
+await db.exec(`
+  create role anon;
+  create role authenticated;
+  create schema auth;
+  grant usage on schema auth to authenticated;
+  create table auth.users(id uuid primary key);
+  insert into auth.users values ('${admin}'), ('${customer}');
+  create function auth.uid() returns uuid language sql stable as
+    $$ select current_setting('test.uid')::uuid $$;
+`);
+await db.exec(await readFile('supabase/migrations/20261222000100_store_auth.sql', 'utf8'));
+const write = "insert into store_products values ('1','Test','Description','Home',10,'https://example.org') on conflict(id) do update set price=11";
+const denied = sql => assert.rejects(db.exec(sql), { code: '42501' });
+await db.exec(`insert into store_admins values ('${admin}'); set role anon`);
+await denied(write);
+await denied('select * from store_admins');
+await db.exec(`set role authenticated; set test.uid='${customer}'`);
+await denied(`insert into store_admins values ('${customer}')`);
+assert.equal((await db.query('select * from store_admins')).rows.length, 0);
+await denied(write);
+await db.exec(`set test.uid='${admin}'`);
+assert.equal((await db.query('select * from store_admins')).rows.length, 1);
+await db.exec(write);
+await db.exec(write);
+await db.exec(`set test.uid='${customer}'`);
+await denied(write);
+assert.equal((await db.query('update store_products set price=0 returning id')).rows.length, 0);
+await db.exec(`reset role; delete from store_admins; set role authenticated; set test.uid='${admin}'`);
+await denied(write);
+await db.exec('set role anon');
+assert.equal(Number((await db.query('select price from store_products')).rows[0].price), 11);
+await db.close();
+console.log('Guest, customer, admin and revocation policies passed');

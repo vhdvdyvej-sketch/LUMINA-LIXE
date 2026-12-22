@@ -1,50 +1,19 @@
+import { supabase } from './supabase';
+import type { Product } from '../types';
 
-import { GoogleGenAI, Type } from "@google/genai";
+async function invoke(body: Record<string, unknown>): Promise<string> {
+  if (!supabase) throw new Error('Supabase unavailable');
+  const { data, error } = await supabase.functions.invoke('gemini', { body });
+  if (error || !data?.result) throw new Error('AI request failed');
+  return data.result;
+}
 
-const getAI = () => new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
+export const getShoppingAssistantResponse = (query: string, products: Product[]) =>
+  invoke({ action: 'chat', query, products: products.map(({ name, category, price, description }) =>
+    ({ name, category, price, description })) });
 
-export const getShoppingAssistantResponse = async (query: string, products: any[]) => {
-  const ai = getAI();
-  const productContext = products.map(p => `${p.name} ($${p.price}) in ${p.category}: ${p.description}`).join('\n');
-  
-  const response = await ai.models.generateContent({
-    model: 'gemini-3-flash-preview',
-    contents: `The user asks: "${query}"
-    
-    Here are our current products:
-    ${productContext}
-    
-    Please act as a helpful shopping assistant. Recommend products if they match the query. Be concise and professional.`,
-  });
-  
-  return response.text;
-};
+export const generateProductDescription = (name: string, category: string) =>
+  invoke({ action: 'describe', name, category });
 
-export const generateProductDescription = async (productName: string, category: string) => {
-  const ai = getAI();
-  const response = await ai.models.generateContent({
-    model: 'gemini-3-pro-preview',
-    contents: `Write a compelling, SEO-friendly e-commerce product description for a product named "${productName}" in the "${category}" category. Focus on benefits and quality. Keep it under 100 words.`,
-  });
-  return response.text;
-};
-
-export const editProductImage = async (base64Image: string, prompt: string) => {
-  const ai = getAI();
-  const response = await ai.models.generateContent({
-    model: 'gemini-2.5-flash-image',
-    contents: {
-      parts: [
-        { inlineData: { data: base64Image.split(',')[1], mimeType: 'image/jpeg' } },
-        { text: prompt }
-      ]
-    }
-  });
-
-  for (const part of response.candidates?.[0]?.content?.parts || []) {
-    if (part.inlineData) {
-      return `data:image/png;base64,${part.inlineData.data}`;
-    }
-  }
-  return null;
-};
+export const editProductImage = (image: string, prompt: string) =>
+  invoke({ action: 'edit', image, prompt });
